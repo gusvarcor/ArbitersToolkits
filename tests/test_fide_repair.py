@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from app.engine.sti import fide as fide_queries
 from app.engine.sti.fide.importer import Importer
 from app.engine.sti.fide.integrity_checker import IntegrityChecker
 from app.engine.sti.fide.metadata_manager import MetadataManager
@@ -86,6 +87,30 @@ class FideRepairTests(unittest.TestCase):
         self.assertEqual(row[2], "garcia lopez juan")
         self.assertEqual(row[3], "MEX")
         self.assertEqual(row[4], 2100)
+
+    def test_sti_queries_use_the_new_players_schema(self):
+        SchemaBuilder(self.database).initialize()
+        connection = sqlite3.connect(self.database)
+        connection.execute(
+            """
+            INSERT INTO players (fideid, name, name_normalized, country, rating)
+            VALUES (123456, 'GARCIA LOPEZ, JUAN', 'garcia lopez juan', 'MEX', 2100)
+            """
+        )
+        connection.commit()
+        connection.close()
+
+        with patch.object(fide_queries, "RUTA_DB", self.database):
+            result = fide_queries.buscar_por_apellidos("GARCIA", "LOPEZ")
+            self.assertEqual(
+                result,
+                [(123456, "GARCIA LOPEZ, JUAN", "MEX", 2100)],
+            )
+            by_id = fide_queries.buscar_por_id(123456)
+            self.assertEqual(
+                by_id,
+                (123456, "GARCIA LOPEZ, JUAN", "MEX", 2100),
+            )
 
     def test_integrity_checker_accepts_isolated_database(self):
         SchemaBuilder(self.database).initialize()
