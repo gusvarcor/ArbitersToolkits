@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from app.core.config import AppConfig
 from app.engine.sti import fide as fide_queries
 from app.engine.sti.fide.importer import Importer
 from app.engine.sti.fide.integrity_checker import IntegrityChecker
@@ -100,7 +101,7 @@ class FideRepairTests(unittest.TestCase):
         connection.commit()
         connection.close()
 
-        with patch.object(fide_queries, "RUTA_DB", self.database):
+        with patch.object(AppConfig, "FIDE_DB", self.database):
             result = fide_queries.buscar_por_apellidos("GARCIA", "LOPEZ")
             self.assertEqual(
                 result,
